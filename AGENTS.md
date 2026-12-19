@@ -57,3 +57,7 @@ L'extracteur facultatif tools/narrative_local_assist.py ne doit jamais transmett
 ## Curation human-in-the-loop (2026-11-13)
 
 L'extraction locale ne constitue JAMAIS une insertion automatique : toute annotation acceptée doit passer par tools/narrative_curator.py avec une décision explicite, la source reconnue et la validation complète de narrative_memory.py. Par défaut, toutes les suggestions sont ignorées. Ne pas écraser la mémoire de l'auteur, le manuscrit ou un rapport existant sans demande explicite. Respecter les bornes des documents et reconstruire le SHA du bloc d'origine pour les nouveaux candidats. Les décisions de classement d'alertes et les décisions d'acceptation des propositions IA sont deux formats différents.
+
+## Socle commun des agents — pilote
+
+Charger le référentiel commun privé du propriétaire à une révision approuvée via accès autorisé ou installation locale. Utiliser context-bootstrap, regression-testing, code-review et agent-handoff selon la mission. Les règles locales, la confidentialité des manuscrits et les validations explicites priment. Signaler tout accès indisponible ; ne pas publier le contenu privé.
