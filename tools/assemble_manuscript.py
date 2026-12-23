@@ -88,14 +88,19 @@ def main() -> None:
     parser.add_argument(
         "--minimum-words",
         type=int,
-        default=100_000,
+        default=None,
         help="Refuse assembly if the manuscript is shorter than this lexical word count.",
     )
     parser.add_argument("--draft-dir", type=Path, default=DRAFT_DIR)
     parser.add_argument("--discover", action="store_true", help="Assembler tous les chapitres numérotés disponibles")
     parser.add_argument("--output", type=Path, default=TARGET)
     parser.add_argument("--manifest", type=Path, default=WORK_ROOT / "assembly_manifest.txt")
+    parser.add_argument("--force", action="store_true", help="Explicitly replace existing outputs")
     args = parser.parse_args()
+    if args.minimum_words is None:
+        args.minimum_words = 0 if args.discover else 100_000
+    if args.minimum_words < 0:
+        parser.error("--minimum-words must be nonnegative")
 
     sections_to_build = (discover_sections(args.draft_dir) if args.discover else
                          list(zip(SECTION_FILES, EXPECTED_HEADINGS, strict=True)))
@@ -115,7 +120,7 @@ def main() -> None:
             raise ValueError(
                 f"{name}: expected a heading starting with {expected!r}, got {first_line!r}"
             )
-        if "CHAPITRE 2 — PARTIE" in text:
+        if not args.discover and "CHAPITRE 2 — PARTIE" in text:
             raise ValueError(f"{name}: obsolete part heading remains")
         words = lexical_words(text)
         manifest_lines.append(f"{index:02d}\t{name}\t{words}")
@@ -138,6 +143,12 @@ def main() -> None:
             f"Expected {len(sections_to_build)} main headings, found {len(headings)}: {headings}"
         )
 
+    protected = {(args.draft_dir / name).resolve() for name, _ in sections_to_build}
+    destinations = [args.output.resolve(), args.manifest.resolve()]
+    if len(set(destinations)) != 2 or protected.intersection(destinations):
+        parser.error("Refusing to overwrite source or use identical output and manifest")
+    if not args.force and any(path.exists() for path in destinations):
+        parser.error("Output already exists; use --force to replace it")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
         mode="w",

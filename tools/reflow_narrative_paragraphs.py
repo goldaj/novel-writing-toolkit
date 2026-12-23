@@ -11,18 +11,7 @@ WORD_RE = re.compile(
 HEADING_RE = re.compile(r"^(?:PROLOGUE|ÉPILOGUE|CHAPITRE \d+)(?:\s+—.*)?$")
 LABEL_RE = re.compile(r"^[A-ZÀ-ÖØ-Þ0-9][A-ZÀ-ÖØ-Þ0-9 ’'\-:,.]{4,}$")
 
-PRESERVE = {
-    "Une fois.",
-    "Il était mort.",
-    "Il est mort.",
-    "Rien.",
-    "Non.",
-    "Oui.",
-    "Rien n’avait cessé.",
-    "Elle disait non.",
-    "Et personne n’avait pu la faire revenir.",
-    "CAS DE RÉSURRECTION CONFIRMÉ",
-}
+PRESERVE: set[str] = set()
 
 
 def word_count(text: str) -> int:
@@ -41,7 +30,7 @@ def paragraphs(text: str) -> list[str]:
     return result
 
 
-def kind(paragraph: str) -> str:
+def kind(paragraph: str, preserve: set[str] | None = None) -> str:
     first = paragraph.splitlines()[0].strip()
     if HEADING_RE.fullmatch(first):
         return "heading"
@@ -49,7 +38,7 @@ def kind(paragraph: str) -> str:
         return "dialogue"
     if LABEL_RE.fullmatch(paragraph):
         return "label"
-    if paragraph in PRESERVE:
+    if paragraph in (PRESERVE if preserve is None else preserve):
         return "impact"
     return "narrative"
 
@@ -99,7 +88,9 @@ def merge_run(run: list[str], minimum: int, maximum: int) -> list[str]:
     return output
 
 
-def reflow(text: str, minimum: int, maximum: int) -> str:
+def reflow(text: str, minimum: int, maximum: int, preserve: set[str] | None = None) -> str:
+    if minimum < 1 or maximum < minimum:
+        raise ValueError("Require 1 <= minimum <= maximum")
     source = paragraphs(text.replace("\r\n", "\n"))
     result: list[str] = []
     run: list[str] = []
@@ -111,7 +102,7 @@ def reflow(text: str, minimum: int, maximum: int) -> str:
             run = []
 
     for paragraph in source:
-        if kind(paragraph) == "narrative":
+        if kind(paragraph, preserve) == "narrative":
             run.append(paragraph)
         else:
             flush_run()
@@ -127,12 +118,13 @@ def main() -> None:
     parser.add_argument("paths", nargs="+", type=Path)
     parser.add_argument("--minimum", type=int, default=14)
     parser.add_argument("--maximum", type=int, default=60)
-    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--preserve", action="append", default=[], help="Exact paragraph to preserve (repeatable)")
+    parser.add_argument("--write", action="store_true", help="Explicitly replace input files after reviewing a dry run")
     args = parser.parse_args()
 
     for path in args.paths:
         text = path.read_text(encoding="utf-8-sig")
-        result = reflow(text, args.minimum, args.maximum)
+        result = reflow(text, args.minimum, args.maximum, set(args.preserve))
         before = len(paragraphs(text))
         after = len(paragraphs(result))
         print(f"{path}: paragraphs {before} -> {after}")

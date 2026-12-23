@@ -61,3 +61,8 @@ L'extraction locale ne constitue JAMAIS une insertion automatique : toute annota
 ## Socle commun des agents — pilote
 
 Charger le référentiel commun privé du propriétaire à une révision approuvée via accès autorisé ou installation locale. Utiliser context-bootstrap, regression-testing, code-review et agent-handoff selon la mission. Les règles locales, la confidentialité des manuscrits et les validations explicites priment. Signaler tout accès indisponible ; ne pas publier le contenu privé.
+
+
+## Fournisseur autonome — P1-C.2
+
+Agent Toolkit référence ce dépôt, qui demeure propriétaire de ses implémentations littéraires. Lire docs/LOCAL_EDITORIAL_MEDIA.md, fournir chemins et profils explicites, ne jamais ajouter un manuscrit privé ou des ressources propres à une œuvre. Utiliser uniquement des fixtures synthétiques, aucun appel de modèle externe dans les tests. Préserver les contrats historiques, documenter toute divergence, tester les outils optionnels avec leurs dépendances. Intégrer develop puis main après CI verte et actualiser la révision, les capacités et limites dans Agent Toolkit. Les consommateurs gardent leurs propres adaptateurs jusqu'à recette autorisée.

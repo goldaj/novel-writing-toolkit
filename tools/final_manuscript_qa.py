@@ -58,10 +58,62 @@ REQUIRED_CANON = [
 ]
 
 
+def configured_report(path: Path, profile: dict) -> dict:
+    """Same mechanical final checks, with explicit project constraints."""
+    if not isinstance(profile, dict):
+        raise ValueError("Profile must be an object")
+    raw = path.read_bytes()
+    text = raw.decode("utf-8", errors="strict")
+    headings_expected = profile.get("headings")
+    if not isinstance(headings_expected, list) or not headings_expected or any(not isinstance(x, str) or not x.strip() for x in headings_expected):
+        raise ValueError("headings must be a nonempty array of strings")
+    pattern = profile.get("heading_pattern")
+    if not isinstance(pattern, str) or not pattern:
+        raise ValueError("Specify a heading_pattern regular expression")
+    headings = [m.group(0) for m in re.finditer(pattern, text, re.MULTILINE)]
+    minimum_words = profile.get("minimum_words", 0)
+    words_per_page = profile.get("words_per_page", 360)
+    min_pages = profile.get("minimum_pages_exclusive")
+    duplicate_length = profile.get("duplicate_paragraph_min_chars", 60)
+    if any(type(n) is not int or n < 0 for n in (minimum_words, words_per_page, duplicate_length)) or not words_per_page or not duplicate_length:
+        raise ValueError("Invalid numeric profile limits")
+    if min_pages is not None and (type(min_pages) is not int or min_pages < 0):
+        raise ValueError("Invalid minimum_pages_exclusive")
+    for key in ("forbidden_phrases", "required_phrases"):
+        values = profile.get(key, [])
+        if not isinstance(values, list) or any(not isinstance(x, str) or not x for x in values):
+            raise ValueError("Invalid phrase list: " + key)
+    words = len(WORD_RE.findall(text))
+    paragraphs = [re.sub(r"\s+", " ", p.strip()) for p in re.split(r"\n\s*\n", text) if p.strip()]
+    duplicate_count = sum(count > 1 for count in Counter(p for p in paragraphs if len(p) >= duplicate_length).values())
+    trailing = [index for index, line in enumerate(text.splitlines(), 1) if line != line.rstrip()]
+    forbidden = [p for p in profile.get("forbidden_phrases", []) if p in text]
+    missing = [p for p in profile.get("required_phrases", []) if p not in text]
+    pages = words / words_per_page
+    checks = {"utf8_strict": True, "expected_headings": headings == headings_expected,
+              "heading_count": len(headings) == len(headings_expected),
+              "minimum_words": words >= minimum_words,
+              "minimum_pages_exclusive": min_pages is None or pages > min_pages,
+              "no_forbidden_artifacts": not forbidden, "required_canon_present": not missing,
+              "no_duplicate_long_paragraphs": duplicate_count == 0,
+              "no_trailing_whitespace": not trailing, "no_tabs": "\t" not in text}
+    return {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest().upper(),
+            "bytes": len(raw), "lexical_words": words,
+            "estimated_pages": round(pages, 2), "words_per_page": words_per_page,
+            "headings": headings, "forbidden_found": forbidden, "missing_canon": missing,
+            "duplicate_long_paragraph_count": duplicate_count, "trailing_whitespace_lines": trailing,
+            "checks": checks, "passed": all(checks.values())}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Contrôle final du manuscrit Résurrectés.")
     parser.add_argument("path", nargs="?", type=Path, default=DEFAULT_TARGET)
+    parser.add_argument("--profile", type=Path, help="Explicit JSON editorial checks; omit for historical compatibility")
     args = parser.parse_args()
+    if args.profile:
+        report = configured_report(args.path, json.loads(args.profile.read_text(encoding="utf-8")))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        raise SystemExit(0 if report["passed"] else 1)
 
     raw = args.path.read_bytes()
     text = raw.decode("utf-8", errors="strict")

@@ -2,7 +2,7 @@ name: Generic manuscript toolkit
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 permissions:
   contents: read
 jobs:

@@ -47,7 +47,7 @@ def percentile(values: list[int], q: float) -> float:
     return ordered[low] * (1 - fraction) + ordered[high] * fraction
 
 
-def metrics(path: Path) -> dict[str, object]:
+def metrics(path: Path, tics: list[str] | None = None) -> dict[str, object]:
     text = path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     raw_blocks = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
     paragraphs: list[str] = []
@@ -78,7 +78,7 @@ def metrics(path: Path) -> dict[str, object]:
     lowered = text.casefold()
 
     tic_counts: dict[str, dict[str, float | int]] = {}
-    for tic in TICS:
+    for tic in TICS if tics is None else tics:
         count = len(re.findall(rf"(?<!\w){re.escape(tic.casefold())}(?!\w)", lowered))
         tic_counts[tic] = {
             "count": count,
@@ -122,8 +122,11 @@ def metrics(path: Path) -> dict[str, object]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("paths", nargs="+", type=Path)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--tic", action="append", help="Expression to count (repeatable); replaces the French default list")
+    group.add_argument("--no-tics", action="store_true", help="Skip expression counts")
     args = parser.parse_args()
-    reports = [metrics(path) for path in args.paths]
+    reports = [metrics(path, [] if args.no_tics else args.tic) for path in args.paths]
     print(json.dumps(reports[0] if len(reports) == 1 else reports, ensure_ascii=False, indent=2))
 
 

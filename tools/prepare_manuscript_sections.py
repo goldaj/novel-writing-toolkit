@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 from pathlib import Path
 
@@ -30,6 +31,39 @@ def write_section(path: Path, content: str, force: bool) -> None:
     path.write_text(content.rstrip() + "\n", encoding="utf-8", newline="\n")
 
 
+def prepare_configured(source: Path, output_dir: Path, specs: list[dict], force: bool = False) -> None:
+    """Reuse the original section extraction with explicit caller-provided boundaries."""
+    text = source.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
+    if not isinstance(specs, list) or not specs:
+        raise ValueError("Expected a nonempty list of section specifications")
+    pending = []
+    destinations = set()
+    for spec in specs:
+        if not isinstance(spec, dict):
+            raise ValueError("Section specification must be an object")
+        name, start, end = spec.get("file"), spec.get("start"), spec.get("end")
+        if not isinstance(name, str) or Path(name).name != name or not name.endswith(".txt"):
+            raise ValueError("Choose a simple .txt section filename")
+        if not isinstance(start, str) or not start or (end is not None and (not isinstance(end, str) or not end)):
+            raise ValueError("Missing or invalid section boundary")
+        target = (output_dir / name).resolve()
+        if target.parent != output_dir.resolve() or target == source.resolve() or target in destinations:
+            raise ValueError("Conflicting section output")
+        if target.exists() and not force:
+            raise FileExistsError(target)
+        destinations.add(target)
+        content = section(text, start, end)
+        replacement = spec.get("replace_heading")
+        if replacement is not None:
+            if not isinstance(replacement, str) or not replacement.strip() or "\n" in replacement:
+                raise ValueError("Invalid replacement heading")
+            content = content.replace(start, replacement, 1)
+        pending.append((target, content))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for target, content in pending:
+        write_section(target, content, force)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Split the original target prefix into revision-friendly sections."
@@ -39,7 +73,15 @@ def main() -> None:
         action="store_true",
         help="Overwrite the generated section files.",
     )
+    parser.add_argument("--source", type=Path)
+    parser.add_argument("--spec", type=Path, help="JSON list of file/start/end and optional replace_heading")
+    parser.add_argument("--output-dir", type=Path)
     args = parser.parse_args()
+    if any((args.source, args.spec, args.output_dir)):
+        if not all((args.source, args.spec, args.output_dir)):
+            parser.error("--source, --spec and --output-dir are required together")
+        prepare_configured(args.source, args.output_dir, json.loads(args.spec.read_text(encoding="utf-8")), args.force)
+        return
 
     if not TARGET.exists():
         raise FileNotFoundError(TARGET)

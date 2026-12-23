@@ -74,27 +74,14 @@ def sentence_metrics(text: str) -> dict[str, float | int]:
     }
 
 
-def analyze(path: Path) -> dict[str, object]:
+def analyze(path: Path, watched_names: list[str] | None = None) -> dict[str, object]:
     raw = path.read_bytes()
     text = raw.decode("utf-8")
     nonempty_lines = [line.strip() for line in text.splitlines() if line.strip()]
     micro_lines = [line for line in nonempty_lines if len(words(line)) <= 3]
     sections = chapter_sections(text)
 
-    watched_names = [
-        "Takeshi",
-        "Sayaka",
-        "Hiroshi",
-        "Keiji",
-        "Aoi",
-        "Kazuo",
-        "Matsunaga",
-        "Izanami",
-        "Nakamura",
-        "Kisaragi",
-        "Harada",
-        "Kaizen",
-    ]
+    watched_names = watched_names or []
     name_counts = {
         name: len(re.findall(rf"\b{re.escape(name)}\b", text))
         for name in watched_names
@@ -124,18 +111,12 @@ def analyze(path: Path) -> dict[str, object]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Mesure un manuscrit français UTF-8.")
-    parser.add_argument(
-        "path",
-        nargs="?",
-        type=Path,
-        default=Path(
-            r"./manuscript.txt"
-        ),
-    )
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--name", action="append", default=[], help="Name to count (repeatable)")
     parser.add_argument("--json", action="store_true", help="Sortie JSON compacte.")
     args = parser.parse_args()
 
-    report = analyze(args.path)
+    report = analyze(args.path, args.name)
     if args.json:
         print(json.dumps(report, ensure_ascii=False))
         return

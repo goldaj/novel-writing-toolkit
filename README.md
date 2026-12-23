@@ -72,3 +72,8 @@ tools/narrative_local_assist.py propose des annotations littéraires à partir d
 ### Parcours complet, propositions contrôlées et validation humaine (13 novembre 2026)
 
 Le parcours produit est désormais **extraction locale facultative → feuille de décisions refusée par défaut → annotations structurées validées par l'auteur → mémoire v1 contrôlée → audit HTML/JSON et analyse d'impact**. Les outils sont tools/narrative_local_assist.py, tools/narrative_curator.py et tools/narrative_intelligence.py. Voir les commandes et barrières de confidentialité dans docs/NARRATIVE_INTELLIGENCE_ENGINE.md. Les personnages peuvent eux aussi être proposés et validés. Tests GitHub Actions sur Python 3.10 et 3.12 ; les qualités de raisonnement littéraire d'un modèle réel ne sont pas certifiées.
+
+
+## Outils éditoriaux, audio et PDF généralisés (P1-C.2)
+
+[Guide de prise en main, contrats et provenance](docs/LOCAL_EDITORIAL_MEDIA.md) : contrôles historiques paramétrables, imports DOCX protégés, découpage et assemblage audio local, rendu PDF/pages/doubles-pages/planches contacts. Le workflow générique existant est préservé. Agent Toolkit référence ce dépôt comme fournisseur autonome ; les outils et tests restent ici. Les tests des bibliothèques externes et du rendu audio synthétique sont distincts du test d'un modèle Kokoro réel.

@@ -54,13 +54,23 @@ def main() -> None:
 
     source_root = args.source_root.resolve()
     output_root = args.output_root.resolve()
+    if not source_root.is_dir():
+        parser.error("Source directory missing")
+    if output_root == source_root or output_root.is_relative_to(source_root):
+        parser.error("Choose an output directory outside the source tree")
+    if output_root.exists() and (not output_root.is_dir() or any(output_root.iterdir())):
+        parser.error("Choose a new or empty output directory; no implicit overwrite")
     output_root.mkdir(parents=True, exist_ok=True)
 
     manifest: list[dict[str, object]] = []
     combined: list[str] = []
 
     for source in sorted(source_root.rglob("*.docx"), key=lambda p: str(p).casefold()):
+        if source.is_symlink():
+            parser.error("Refusing symbolic-link source: " + str(source))
         output = safe_output_path(source_root, output_root, source)
+        if output.exists() or output.name in {"_corpus_complet.txt", "_manifest.json"}:
+            parser.error("Conflicting output path: " + str(output))
         output.parent.mkdir(parents=True, exist_ok=True)
         try:
             text = extract_docx(source)
