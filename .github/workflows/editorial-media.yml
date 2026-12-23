@@ -18,6 +18,8 @@ jobs:
           python-version: "3.11"
       - name: Install optional local test dependencies (no model)
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
           python -m pip install -r requirements-editorial.txt numpy==2.2.6
           ffmpeg -version
           ffprobe -version
