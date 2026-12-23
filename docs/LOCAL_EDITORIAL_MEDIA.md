@@ -88,3 +88,7 @@ FFmpeg/ffprobe doivent être présents sur PATH ; Kokoro et son modèle/voix loc
 `python -m unittest discover -s tests -v` exécute les tests historiques et nouveaux. Les cas optionnels se sautent si dépendances absentes ; le workflow editorial-media installe explicitement python-docx, PDFium, Pillow et NumPy, vérifie FFmpeg et lance les tests avec des fixtures synthétiques. Le modèle Kokoro réel et les ouvrages de production ne sont pas testés ici. Ne pas supprimer d'outil source avant recette et validation de chaque projet.
 
 Les propositions de nouveaux outils (profils unifiés supplémentaires, UI, contrôle prépresse approfondi) restent au backlog d'Agent Toolkit ; aucun outil inédit créé dans ce lot.
+
+### Preuves de validation
+
+Sur develop, commit `220da219c151af29dfd6fa278e2fdfaae401a6a0` : [workflow multimédia](https://github.com/goldaj/novel-writing-toolkit/actions/runs/51337314095) **94 tests réussis, aucun ignoré**, notamment DOCX synthétique, PDF et deux MP3 synthétiques assemblés en M4B avec deux chapitres vérifiés par ffprobe. Les [tests du pipeline](https://github.com/goldaj/novel-writing-toolkit/actions/runs/51337314152) et [tests Python 3.10/3.12](https://github.com/goldaj/novel-writing-toolkit/actions/runs/51337314114) ont également réussi. Première tentative multimédia interrompue faute de FFmpeg installé sur le runner ; installation explicite ajoutée puis contrôles réussis. Aucun modèle réel, ouvrage ou recette prépresse humaine testée.
