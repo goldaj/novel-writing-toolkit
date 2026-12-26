@@ -82,3 +82,10 @@ Les conversations du roman et les textes littéraires privés ne doivent PAS êt
 - Assistant (résumé reconstruit, non verbatim) : reprise de la branche de Narrative Intelligence, contrôle des CI et ajout du circuit human-in-the-loop tools/narrative_curator.py. Les propositions d'un modèle local sont refusées par défaut, leur bloc source et sa citation sont revérifiés, puis seules les annotations structurées explicitement approuvées sont ajoutées dans une nouvelle mémoire ; personnages, faits, connaissances et relations causales sont pris en charge.
 - Robustesse : calcul des relations en ordre topologique pour supporter plus de 1200 événements liés sans récursion profonde, tests de non-écrasement et traçabilité, documentation de démarrage complète. Le modèle local est testé avec simulateurs uniquement : aucune précision éditoriale sur œuvre réelle ni modèle Ollama réel n'est revendiquée.
 - État Git : la PR #6 avait déjà été fusionnée en main le 13 novembre 2026 vers 05:12 UTC, avant ces nouveaux correctifs. Les changements post-fusion doivent être intégrés dans une nouvelle PR basée sur la version courante de main, sans forcer ni réécrire l'historique.
+
+## 2026-12-26 — Portabilité des contrôles
+
+Couverture partielle, résumés non verbatim, heures non disponibles. Aucune donnée privée de projet.
+
+- **Utilisateur** — Étendre la passe de parité aux autres projets et fusionner les travaux validés.
+- **Assistant** — Deux erreurs reproduites sur exemples neutres sous Windows. Correction de la lecture des titres CRLF par profil et de la fermeture des PDF après refus. [Protocole](LOCAL_EDITORIAL_MEDIA.md).

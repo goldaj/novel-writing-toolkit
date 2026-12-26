@@ -54,6 +54,22 @@ class EditorialTests(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             prepare_configured(self.path, out, specs)
 
+    def test_qa_heading_line_endings_preserve_source(self):
+        import hashlib
+        profile = {"headings": ["CHAPITRE 1", "CHAPITRE 2"],
+                   "heading_pattern": r"^CHAPITRE \d+$"}
+        for newline in (b"\n", b"\r\n"):
+            with self.subTest(newline=newline):
+                raw = newline.join([b"CHAPITRE 1", b"Texte.", b"CHAPITRE 2", b"Suite."])
+                self.path.write_bytes(raw)
+                report = configured_report(self.path, profile)
+                self.assertTrue(report["passed"], report)
+                self.assertEqual(report["bytes"], len(raw))
+                self.assertEqual(report["sha256"].lower(), hashlib.sha256(raw).hexdigest())
+                self.assertEqual(self.path.read_bytes(), raw)
+                self.path.write_bytes(raw.replace(b"CHAPITRE 1", b"CHAPITRE 3"))
+                self.assertFalse(configured_report(self.path, profile)["passed"])
+
     def test_qa_profile(self):
         profile = {"headings":["CHAPITRE 1","CHAPITRE 2"],
                    "heading_pattern":r"^CHAPITRE \d+$", "minimum_words":2,

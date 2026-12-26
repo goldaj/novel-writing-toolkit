@@ -52,6 +52,18 @@ class OptionalTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 render(pdf,out,1.0,[])
 
+    @unittest.skipUnless(importlib.util.find_spec("pypdfium2") and importlib.util.find_spec("PIL"), "Optional PDF dependencies")
+    def test_pdf_released_after_invalid_pair(self):
+        from unittest.mock import patch
+        from render_pdf import render
+        with tempfile.TemporaryDirectory() as folder, patch("render_pdf.pdfium.PdfDocument") as pdf:
+            pdf.return_value.__len__.return_value = 2
+            root = Path(folder)
+            with self.assertRaises(ValueError):
+                render(root / "test.pdf", root / "bad", 1.0, [(1, 3, "Missing")])
+            pdf.return_value.close.assert_called_once_with()
+            self.assertFalse((root / "bad").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

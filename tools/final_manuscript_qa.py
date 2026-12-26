@@ -70,7 +70,9 @@ def configured_report(path: Path, profile: dict) -> dict:
     pattern = profile.get("heading_pattern")
     if not isinstance(pattern, str) or not pattern:
         raise ValueError("Specify a heading_pattern regular expression")
-    headings = [m.group(0) for m in re.finditer(pattern, text, re.MULTILINE)]
+    # Match line anchors on LF and CRLF without changing the source or its digest.
+    heading_text = text.replace("\r\n", "\n")
+    headings = [m.group(0) for m in re.finditer(pattern, heading_text, re.MULTILINE)]
     minimum_words = profile.get("minimum_words", 0)
     words_per_page = profile.get("words_per_page", 360)
     min_pages = profile.get("minimum_pages_exclusive")

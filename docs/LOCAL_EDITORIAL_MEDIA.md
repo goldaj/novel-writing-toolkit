@@ -92,3 +92,9 @@ Les propositions de nouveaux outils (profils unifiés supplémentaires, UI, cont
 ### Preuves de validation
 
 Sur develop, commit `220da219c151af29dfd6fa278e2fdfaae401a6a0` : [workflow multimédia](https://github.com/goldaj/novel-writing-toolkit/actions/runs/51337314095) **94 tests réussis, aucun ignoré**, notamment DOCX synthétique, PDF et deux MP3 synthétiques assemblés en M4B avec deux chapitres vérifiés par ffprobe. Les [tests du pipeline](https://github.com/goldaj/novel-writing-toolkit/actions/runs/51337314152) et [tests Python 3.10/3.12](https://github.com/goldaj/novel-writing-toolkit/actions/runs/51337314114) ont également réussi. Première tentative multimédia interrompue faute de FFmpeg installé sur le runner ; installation explicite ajoutée puis contrôles réussis. Aucun modèle réel, ouvrage ou recette prépresse humaine testée.
+
+## Compatibilité Windows du 26 décembre 2026
+
+Les profils de QA appliquent le motif des titres sur une vue LF des fins de lignes CRLF. Le fichier, sa taille en octets, son empreinte et les autres contrôles restent bruts. Le rendu PDF ferme le document aussi en cas de paire invalide ou d’erreur de rendu. L’ancien mode sans profil est inchangé.
+
+Sous Windows avec Python 3.11, requirements-editorial.txt, NumPy 2.2.6, FFmpeg et ffprobe, lancer `python -B -m unittest discover -s tests -v`. Sur les 94 tests initiaux, le témoin CRLF et la fermeture après refus d’une paire échouaient. Les 96 tests passent après correction, dont deux tests de régression. Fixtures fictives uniquement, sans voix réelle ni validation de livre. Pour revenir à la version précédente, épingler `91a4cf91f6738fc6d67cfa87d568a305a479c660` en tenant compte des deux limites Windows.

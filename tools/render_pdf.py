@@ -52,29 +52,30 @@ def render(pdf_path: Path, output_dir: Path, scale: float, pairs: list[tuple[int
     if output_dir.exists() and (not output_dir.is_dir() or any(output_dir.iterdir())):
         raise ValueError("Choose a new or empty output directory")
     doc = pdfium.PdfDocument(str(pdf_path))
-    if not len(doc):
-        raise ValueError("Empty PDF")
-    seen = set()
-    for left, right, label in pairs:
-        if (type(left) is not int or type(right) is not int or not 1 <= left <= len(doc)
-                or not 1 <= right <= len(doc) or left == right or not isinstance(label, str)
-                or (left, right) in seen):
-            raise ValueError("Invalid or duplicated page pair")
-        seen.add((left, right))
-    pages_dir = output_dir / "pages"
-    spreads_dir = output_dir / "spreads"
-    contacts_dir = output_dir / "contacts"
-    for directory in (pages_dir, spreads_dir, contacts_dir):
-        directory.mkdir(parents=True, exist_ok=True)
-    page_paths: list[Path] = []
-    for i in range(len(doc)):
-        bitmap = doc[i].render(scale=scale)
-        image = bitmap.to_pil().convert("RGB")
-        path = pages_dir / f"page-{i+1:03d}.png"
-        image.save(path)
-        page_paths.append(path)
-
-    doc.close()
+    try:
+        if not len(doc):
+            raise ValueError("Empty PDF")
+        seen = set()
+        for left, right, label in pairs:
+            if (type(left) is not int or type(right) is not int or not 1 <= left <= len(doc)
+                    or not 1 <= right <= len(doc) or left == right or not isinstance(label, str)
+                    or (left, right) in seen):
+                raise ValueError("Invalid or duplicated page pair")
+            seen.add((left, right))
+        pages_dir = output_dir / "pages"
+        spreads_dir = output_dir / "spreads"
+        contacts_dir = output_dir / "contacts"
+        for directory in (pages_dir, spreads_dir, contacts_dir):
+            directory.mkdir(parents=True, exist_ok=True)
+        page_paths: list[Path] = []
+        for i in range(len(doc)):
+            bitmap = doc[i].render(scale=scale)
+            image = bitmap.to_pil().convert("RGB")
+            path = pages_dir / f"page-{i+1:03d}.png"
+            image.save(path)
+            page_paths.append(path)
+    finally:
+        doc.close()
     spread_items: list[tuple[str, Path]] = []
     for left_no,right_no,label in pairs:
         left=Image.open(page_paths[left_no-1]).convert("RGB")
